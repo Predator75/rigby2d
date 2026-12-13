@@ -59,6 +59,7 @@ static class Program
         Run("16-bit reach: commands split at 65,535 vertices", () => NarrowLimit(skeleton));
         Run("32-bit indices for a batch over 65,535 vertices", WideBatch);
         Run("portable 16-bit boundary", () => IndexBoundaryTests.Run(skeleton, Check));
+        Run("Reach ordered 16-bit partitions", () => NarrowTests.Run(Check));
         Run("atlas samplers and alpha mode", Samplers);
         Run("readable errors", () => Errors(data, atlas, skeleton));
         Run("renderer lifecycle: failed End, Dispose", () => Lifecycle(skeleton));

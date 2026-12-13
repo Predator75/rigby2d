@@ -140,7 +140,7 @@ including a perspective view-projection for 2.5D rendering.
 - Dispose the renderer and the skeletons in `UnloadContent`. A skeleton disposes the textures it
   loaded, never ones you passed with `ownsPages: false`. A disposed renderer throws
   `ObjectDisposedException` instead of drawing.
-- If drawing throws inside `End` (for example 32-bit indices on a `Reach` device), the frame still
+- If drawing throws inside `End` (for example an invalid or disposed graphics resource), the frame still
   ends: the recorded draws are dropped and the next `Begin` works.
 - A renderer and each mutable pose must be used by one thread at a time. Keep graphics
   resource creation, upload, submission and disposal on the graphics device's owning thread.
@@ -474,3 +474,15 @@ Straight-alpha pages: the embedded effect forwards the alpha-mode value
 from the vertex stage to the pixel stage, including the first draw. Cold
 checks on Windows D3D11 and Vulkan cover externally supplied straight and
 premultiplied textures; additive blend semantics are unchanged.
+
+## Shared renderer additions
+
+The renderer avoids relative index 0xFFFF for portability across graphics
+drivers. HiDef uses 32-bit indices for wider commands; Reach remaps complete
+triangles into narrow commands in order. Resident frozen geometry is remapped
+once during upload.
+
+The stream overload of RigbySkeleton.Load leaves the caller's skeleton and
+atlas streams open and closes the image streams returned by its page provider.
+The optional RigbyDebugRenderer draws evaluated bones, links and local axes.
+The debug renderer must be disposed separately and changes graphics state.

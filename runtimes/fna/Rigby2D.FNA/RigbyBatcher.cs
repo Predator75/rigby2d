@@ -15,7 +15,7 @@ using XnaBlend = Microsoft.Xna.Framework.Graphics.Blend;
 namespace Rigby2D.Fna
 {
     /// <summary>One draw: a vertex range and its indices, with everything that ends a batch.</summary>
-    internal struct RigbyDrawCommand
+    internal struct RigbyDrawCommand : IRigbyIndexCommand
     {
         public Texture2D Texture;
         public SamplerState Sampler;
@@ -31,6 +31,11 @@ namespace Rigby2D.Fna
         public int IndexCount;
         /// <summary>Index in Worlds of the matrix the GPU applies; 0 (identity) for vertices placed on the CPU.</summary>
         public int World;
+        RigbyIndexRange IRigbyIndexCommand.Range
+        {
+            get => new RigbyIndexRange { Base = BaseVertex, Vertices = NumVertices, Start = StartIndex, Count = IndexCount, Wide = Wide };
+            set { BaseVertex = value.Base; NumVertices = value.Vertices; StartIndex = value.Start; IndexCount = value.Count; Wide = value.Wide; }
+        }
     }
 
     internal sealed class RigbyBatcher
@@ -40,10 +45,21 @@ namespace Rigby2D.Fna
         internal const int MaxNarrowRange = 65535;
 
         // Premultiplied output (see RigbySkeleton.fx), so color and alpha use the same factors.
-        internal static readonly BlendState Normal = MakeBlend("Rigby2D.Normal", XnaBlend.One, XnaBlend.InverseSourceAlpha);
-        internal static readonly BlendState Additive = MakeBlend("Rigby2D.Additive", XnaBlend.One, XnaBlend.One);
-        internal static readonly BlendState Multiply = MakeBlend("Rigby2D.Multiply", XnaBlend.DestinationColor, XnaBlend.InverseSourceAlpha);
-        internal static readonly BlendState Screen = MakeBlend("Rigby2D.Screen", XnaBlend.One, XnaBlend.InverseSourceColor);
+        internal static readonly BlendState Normal = CreateBlend(Rigby2D.Blend.Normal);
+        internal static readonly BlendState Additive = CreateBlend(Rigby2D.Blend.Additive);
+        internal static readonly BlendState Multiply = CreateBlend(Rigby2D.Blend.Multiply);
+        internal static readonly BlendState Screen = CreateBlend(Rigby2D.Blend.Screen);
+
+        internal static BlendState CreateBlend(Rigby2D.Blend mode)
+        {
+            switch (mode)
+            {
+                case Rigby2D.Blend.Additive: return MakeBlend("Rigby2D.Additive", XnaBlend.One, XnaBlend.One);
+                case Rigby2D.Blend.Multiply: return MakeBlend("Rigby2D.Multiply", XnaBlend.DestinationColor, XnaBlend.InverseSourceAlpha);
+                case Rigby2D.Blend.Screen: return MakeBlend("Rigby2D.Screen", XnaBlend.One, XnaBlend.InverseSourceColor);
+                default: return MakeBlend("Rigby2D.Normal", XnaBlend.One, XnaBlend.InverseSourceAlpha);
+            }
+        }
 
         public RigbyVertex[] Vertices = new RigbyVertex[1024];
         public int VertexCount;
@@ -66,6 +82,29 @@ namespace Rigby2D.Fna
 
         // Lowest and highest vertex index of each batch of the mesh being added (2 per batch).
         int[] batchRanges = new int[16];
+        RigbyNarrower<RigbyDrawCommand> narrower;
+
+        // Only used when Reach cannot submit a wide command. Swap scratch
+        // arrays back into the batcher so uploads use the existing fast path.
+        public void MakeNarrow()
+        {
+            if (WideIndexCount == 0) return;
+            if (narrower == null) narrower = new RigbyNarrower<RigbyDrawCommand>();
+            try
+            {
+                narrower.Convert(Vertices, Indices, WideIndices, Commands, CommandCount);
+                Array.Clear(Commands, 0, CommandCount);
+                var oldVertices = Vertices; Vertices = narrower.Vertices; narrower.Vertices = oldVertices;
+                var oldIndices = Indices; Indices = narrower.Indices; narrower.Indices = oldIndices;
+                var oldCommands = Commands; Commands = narrower.Commands; narrower.Commands = oldCommands;
+                VertexCount = narrower.VertexCount;
+                IndexCount = narrower.IndexCount;
+                CommandCount = narrower.CommandCount;
+                WideIndexCount = 0;
+                narrower.CommandCount = 0;
+            }
+            finally { narrower.Clear(); }
+        }
 
         static BlendState MakeBlend(string name, XnaBlend source, XnaBlend destination) => new BlendState
         {
@@ -116,7 +155,7 @@ namespace Rigby2D.Fna
         {
             int n = mesh.VertexCount;
             if (n == 0) return;
-            if (!mesh.Interleave) throw new InvalidOperationException("Rigby2D.FNA draws interleaved meshes: set MeshBuilder.Interleave = true before Build (RigbyCharacter does this).");
+            if (!mesh.Interleave) throw new InvalidOperationException("Rigby2D draws interleaved meshes: set MeshBuilder.Interleave = true before Build (RigbyCharacter does this).");
             // The block copy below reads n vertices straight from mesh.Interleaved, past any bounds
             // check: a mesh whose VertexCount promises more than its array holds (built with Interleave
             // off and switched on afterwards, or filled by hand) must stop here, not read past the array.

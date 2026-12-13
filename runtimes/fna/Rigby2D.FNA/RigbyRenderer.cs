@@ -76,8 +76,26 @@ namespace Rigby2D.Fna
         {
         }
 
-        /// <summary>The blend state used for a Rigby2D blend mode (premultiplied output).</summary>
+        /// <summary>The shared blend descriptor for a Rigby2D mode. Use the device overload
+        /// when binding directly on MonoGame, especially across device recreation.</summary>
         public static BlendState BlendStateFor(Rigby2D.Blend blend) => RigbyBatcher.BlendFor(blend);
+
+        /// <summary>Returns the runtime's borrowed state for this device. Do not dispose it.</summary>
+        public static BlendState BlendStateFor(GraphicsDevice device, Rigby2D.Blend blend)
+        {
+            if (device == null) throw new ArgumentNullException(nameof(device));
+            return RigbyBatcher.BlendFor(blend);
+        }
+
+        void SetBlend(BlendState blend)
+        {
+            device.BlendState = blend;
+        }
+
+        void SetSampler(SamplerState sampler)
+        {
+            device.SamplerStates[0] = sampler;
+        }
 
         /// <summary>Starts a frame (or a group of draws). viewProjection maps world units to clip space.</summary>
         public void Begin(Matrix viewProjection)
@@ -148,13 +166,13 @@ namespace Rigby2D.Fna
                     int page = draw.Page;
                     if ((uint)page >= (uint)skeleton.Pages.Length || skeleton.Pages[page] == null) continue;
                     device.Indices = draw.Wide ? mesh.Wide : mesh.Narrow;
-                    device.BlendState = BlendOverride ?? RigbyBatcher.BlendFor(draw.Blend);
+                    SetBlend(BlendOverride ?? RigbyBatcher.BlendFor(draw.Blend));
                     effect.Texture = skeleton.Pages[page];
                     effect.PremultipliedAlpha = skeleton.PremultipliedAlpha[page];
                     effect.CurrentTechnique.Passes[0].Apply();
-                    device.SamplerStates[0] = SamplerOverride ?? skeleton.Samplers[page];
+                    SetSampler(SamplerOverride ?? skeleton.Samplers[page]);
                     int primitives = draw.Count / 3;
-                    device.DrawIndexedPrimitives(PrimitiveType.TriangleList, draw.BaseVertex, 0, draw.NumVertices, draw.Start, primitives);
+                    DrawIndexed(draw.BaseVertex, draw.NumVertices, draw.Start, primitives);
                     DrawCalls++;
                     TriangleCount += primitives;
                 }
@@ -197,7 +215,7 @@ namespace Rigby2D.Fna
                     var nextBlend = BlendOverride ?? cmd.Blend;
                     var nextSampler = SamplerOverride ?? cmd.Sampler;
                     if (first || !ReferenceEquals(blend, nextBlend))
-                        device.BlendState = blend = nextBlend;
+                        SetBlend(blend = nextBlend);
                     if (first || wide != cmd.Wide)
                     {
                         wide = cmd.Wide;
@@ -218,9 +236,9 @@ namespace Rigby2D.Fna
                     }
                     if (apply) effect.CurrentTechnique.Passes[0].Apply();
                     if (apply || !ReferenceEquals(sampler, nextSampler))
-                        device.SamplerStates[0] = sampler = nextSampler;
+                        SetSampler(sampler = nextSampler);
                     int primitives = cmd.IndexCount / 3;
-                    device.DrawIndexedPrimitives(PrimitiveType.TriangleList, cmd.BaseVertex, 0,
+                    DrawIndexed(cmd.BaseVertex,
                         cmd.NumVertices, cmd.StartIndex, primitives);
                     DrawCalls++;
                     TriangleCount += primitives;
@@ -277,7 +295,7 @@ namespace Rigby2D.Fna
             finally
             {
                 // Whether or not the draws went through, the recorded frame is spent: a failed upload
-                // (32-bit indices on a Reach device, say) must not be drawn again by the next Flush.
+                // (an invalid or disposed graphics resource, say) must not be drawn again by the next Flush.
                 batcher.Clear();
                 device?.SetVertexBuffer(null);
                 if (device != null) device.Indices = null;
@@ -287,6 +305,8 @@ namespace Rigby2D.Fna
         // Uploads the recorded frame and issues its draw calls.
         void DrawRecorded()
         {
+            if (device.GraphicsProfile == GraphicsProfile.Reach && batcher.WideIndexCount != 0)
+                batcher.MakeNarrow();
             Upload(out int vertexStart, out int indexStart, out int wideIndexStart);
 
             device.RasterizerState = RasterizerState;
@@ -303,7 +323,7 @@ namespace Rigby2D.Fna
             for (int c = 0; c < batcher.CommandCount; c++)
             {
                 ref RigbyDrawCommand cmd = ref commands[c];
-                if (first || !ReferenceEquals(blend, cmd.Blend)) device.BlendState = blend = cmd.Blend;
+                if (first || !ReferenceEquals(blend, cmd.Blend)) SetBlend(blend = cmd.Blend);
                 if (first || cmd.Wide != wideBound)
                 {
                     wideBound = cmd.Wide;
@@ -328,11 +348,11 @@ namespace Rigby2D.Fna
                 }
                 if (apply) effect.CurrentTechnique.Passes[0].Apply();
                 // After Apply, which binds the effect's texture to sampler 0.
-                if (apply || !ReferenceEquals(sampler, cmd.Sampler)) device.SamplerStates[0] = sampler = cmd.Sampler;
+                if (apply || !ReferenceEquals(sampler, cmd.Sampler)) SetSampler(sampler = cmd.Sampler);
                 first = false;
 
                 int primitives = cmd.IndexCount / 3;
-                device.DrawIndexedPrimitives(PrimitiveType.TriangleList, vertexStart + cmd.BaseVertex, 0, cmd.NumVertices,
+                DrawIndexed(vertexStart + cmd.BaseVertex, cmd.NumVertices,
                     (cmd.Wide ? wideIndexStart : indexStart) + cmd.StartIndex, primitives);
                 DrawCalls++;
                 TriangleCount += primitives;
@@ -396,7 +416,7 @@ namespace Rigby2D.Fna
             if (wide > 0)
             {
                 if (device.GraphicsProfile == GraphicsProfile.Reach)
-                    throw new NotSupportedException("A skeleton batch uses more than 65,535 vertices, which needs 32-bit indices: use GraphicsProfile.HiDef.");
+                    throw new NotSupportedException("A wide index command reached the Reach upload path without being partitioned.");
                 if (wideIndexBuffer == null || wideIndexBuffer.IndexCount < wide)
                 {
                     wideIndexBuffer?.Dispose();
@@ -406,6 +426,13 @@ namespace Rigby2D.Fna
                 wideIndexStart = Reserve(ref wideIndexOffset, wide, wideIndexBuffer.IndexCount, out SetDataOptions options);
                 wideIndexBuffer.SetData(wideIndexStart * 4, batcher.WideIndices, 0, wide, options);
             }
+        }
+
+        // FNA keeps the XNA overload; MonoGame uses the modern overload.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        void DrawIndexed(int baseVertex, int numVertices, int startIndex, int primitiveCount)
+        {
+            device.DrawIndexedPrimitives(PrimitiveType.TriangleList, baseVertex, 0, numVertices, startIndex, primitiveCount);
         }
 
         // Appends count elements after offset, or starts the buffer over when they do not fit.
