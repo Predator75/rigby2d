@@ -485,4 +485,4 @@ once during upload.
 The stream overload of RigbySkeleton.Load leaves the caller's skeleton and
 atlas streams open and closes the image streams returned by its page provider.
 The optional RigbyDebugRenderer draws evaluated bones, links and local axes.
-The debug renderer must be disposed separately and changes graphics state.
+See the [MonoGame guide](../monogame/README.md) for shared API details.

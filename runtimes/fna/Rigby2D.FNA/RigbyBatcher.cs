@@ -12,7 +12,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using XnaBlend = Microsoft.Xna.Framework.Graphics.Blend;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     /// <summary>One draw: a vertex range and its indices, with everything that ends a batch.</summary>
     internal struct RigbyDrawCommand : IRigbyIndexCommand

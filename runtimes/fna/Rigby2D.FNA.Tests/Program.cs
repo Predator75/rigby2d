@@ -15,7 +15,11 @@ using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rigby2D;
+#if RIGBY_MONOGAME
+using Rigby2D.MonoGame;
+#else
 using Rigby2D.Fna;
+#endif
 
 static class Program
 {

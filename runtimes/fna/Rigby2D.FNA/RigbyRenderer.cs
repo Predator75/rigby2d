@@ -16,12 +16,19 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     public sealed class RigbyRenderer : IDisposable
     {
         readonly GraphicsDevice device;
         readonly RigbyEffect effect;
+#if RIGBY_MONOGAME
+        readonly RigbyDeviceStates deviceStates;
+#endif
         readonly RigbyBatcher batcher = new RigbyBatcher();
         DynamicVertexBuffer vertexBuffer;
         DynamicIndexBuffer indexBuffer, wideIndexBuffer;
@@ -66,6 +73,9 @@ namespace Rigby2D.Fna
         {
             this.device = device ?? throw new ArgumentNullException(nameof(device));
             effect = new RigbyEffect(device);
+#if RIGBY_MONOGAME
+            deviceStates = RigbyDeviceStates.For(device);
+#endif
         }
 
         /// <summary>
@@ -78,23 +88,39 @@ namespace Rigby2D.Fna
 
         /// <summary>The shared blend descriptor for a Rigby2D mode. Use the device overload
         /// when binding directly on MonoGame, especially across device recreation.</summary>
+#if RIGBY_MONOGAME
+        internal static BlendState BlendStateFor(Rigby2D.Blend blend) => RigbyBatcher.BlendFor(blend);
+#else
         public static BlendState BlendStateFor(Rigby2D.Blend blend) => RigbyBatcher.BlendFor(blend);
+#endif
 
         /// <summary>Returns the runtime's borrowed state for this device. Do not dispose it.</summary>
         public static BlendState BlendStateFor(GraphicsDevice device, Rigby2D.Blend blend)
         {
             if (device == null) throw new ArgumentNullException(nameof(device));
+#if RIGBY_MONOGAME
+            return RigbyDeviceStates.For(device).Blend(RigbyBatcher.BlendFor(blend));
+#else
             return RigbyBatcher.BlendFor(blend);
+#endif
         }
 
         void SetBlend(BlendState blend)
         {
+#if RIGBY_MONOGAME
+            device.BlendState = deviceStates.Blend(blend);
+#else
             device.BlendState = blend;
+#endif
         }
 
         void SetSampler(SamplerState sampler)
         {
+#if RIGBY_MONOGAME
+            device.SamplerStates[0] = deviceStates.Sampler(sampler);
+#else
             device.SamplerStates[0] = sampler;
+#endif
         }
 
         /// <summary>Starts a frame (or a group of draws). viewProjection maps world units to clip space.</summary>
@@ -432,7 +458,11 @@ namespace Rigby2D.Fna
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void DrawIndexed(int baseVertex, int numVertices, int startIndex, int primitiveCount)
         {
+#if RIGBY_MONOGAME
+            device.DrawIndexedPrimitives(PrimitiveType.TriangleList, baseVertex, startIndex, primitiveCount);
+#else
             device.DrawIndexedPrimitives(PrimitiveType.TriangleList, baseVertex, 0, numVertices, startIndex, primitiveCount);
+#endif
         }
 
         // Appends count elements after offset, or starts the buffer over when they do not fit.

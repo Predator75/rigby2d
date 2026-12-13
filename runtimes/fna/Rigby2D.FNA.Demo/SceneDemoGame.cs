@@ -9,7 +9,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame.Demo
+#else
 namespace Rigby2D.Fna.Demo
+#endif
 {
     sealed class SceneDemoGame : Game
     {
@@ -59,7 +63,7 @@ namespace Rigby2D.Fna.Demo
             scene.Play(scene.Player.Shot, true);
             Console.WriteLine($"Scene {scene.Player.Shot}: {scene.Player.Scene.Actors.Count} actors, {scene.Player.Duration():F2} seconds, {scene.Player.Stage.Bones.Count} stage bones.");
             Console.WriteLine("Official demo content: see branding/DEMO-LICENSE.md.");
-            Window.Title = "Rigby2D FNA - Cinematic scene | Space restart, P pause, Esc quit";
+            Window.Title = "Rigby2D " + Program.BackendName + " - Cinematic scene | Space restart, P pause, Esc quit";
         }
 
         protected override void Update(GameTime gameTime)

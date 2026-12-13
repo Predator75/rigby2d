@@ -13,7 +13,11 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     public sealed class RigbySkeleton : IDisposable
     {
@@ -37,7 +41,11 @@ namespace Rigby2D.Fna
         {
             if (device == null) throw new ArgumentNullException(nameof(device));
             if ((uint)page >= (uint)Samplers.Length) throw new ArgumentOutOfRangeException(nameof(page));
+#if RIGBY_MONOGAME
+            return RigbyDeviceStates.For(device).Sampler(Samplers[page]);
+#else
             return Samplers[page];
+#endif
         }
 
         /// <summary>
@@ -267,6 +275,14 @@ namespace Rigby2D.Fna
             };
         }
 
+#if RIGBY_MONOGAME
+        internal static int SharedSamplerKey(SamplerState sampler)
+        {
+            for (int i = 0; i < shared.Length; i++)
+                if (ReferenceEquals(sampler, shared[i]) && sampler != null) return i;
+            return -1;
+        }
+#endif
 
         /// <summary>The texture filter for a minification and a magnification choice (no mipmaps).</summary>
         static TextureFilter Filter(bool minPoint, bool magPoint)

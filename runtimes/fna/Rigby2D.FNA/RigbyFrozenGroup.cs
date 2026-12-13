@@ -14,7 +14,11 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     /// <summary>A captured mesh and its fixed affine placement within a chunk.</summary>
     public readonly struct RigbyFrozenInstance

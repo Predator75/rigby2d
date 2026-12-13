@@ -4,7 +4,11 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+#if RIGBY_MONOGAME
+using Rigby2D.MonoGame;
+#else
 using Rigby2D.Fna;
+#endif
 
 static class NarrowTests
 {

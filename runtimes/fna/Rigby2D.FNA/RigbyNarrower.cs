@@ -4,7 +4,11 @@
 using System;
 using System.Collections.Generic;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     internal struct RigbyIndexRange
     {

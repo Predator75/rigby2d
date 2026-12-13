@@ -10,7 +10,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame.Demo
+#else
 namespace Rigby2D.Fna.Demo
+#endif
 {
     sealed class DemoGame : Game
     {
@@ -43,7 +47,7 @@ namespace Rigby2D.Fna.Demo
             };
             IsFixedTimeStep = false;
             IsMouseVisible = true;
-            Window.Title = "Rigby2D FNA";
+            Window.Title = "Rigby2D " + Program.BackendName;
         }
 
         protected override void LoadContent()
@@ -209,7 +213,7 @@ namespace Rigby2D.Fna.Demo
             if (now - titleTime >= 0.5)
             {
                 Window.Title = string.Format(CultureInfo.InvariantCulture,
-                    "Rigby2D FNA - {0} character(s) - {1:0} fps - {2} draw call(s) - {3} vertices - update {4:0.00} ms, draw {5:0.00} ms",
+                    "Rigby2D " + Program.BackendName + " - {0} character(s) - {1:0} fps - {2} draw call(s) - {3} vertices - update {4:0.00} ms, draw {5:0.00} ms",
                     characters.Length, titleFrames / (now - titleTime), renderer.DrawCalls, renderer.VertexCount, updateMs, drawMs);
                 titleTime = now;
                 titleFrames = 0;

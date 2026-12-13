@@ -3,7 +3,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
+#if RIGBY_MONOGAME
+namespace Rigby2D.MonoGame
+#else
 namespace Rigby2D.Fna
+#endif
 {
     /// <summary>Optional skeleton overlay. Draw outside RigbyRenderer.Begin/End, or after Flush.
     /// Uses the evaluated pose, never advances animation. Owns only its BasicEffect.
