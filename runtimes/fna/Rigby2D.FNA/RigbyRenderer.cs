@@ -54,7 +54,7 @@ namespace Rigby2D.Fna
         /// <summary>
         /// Draw calls of the last Begin/End. A new draw call starts wherever the page, blend, sampler,
         /// alpha mode or GPU world matrix (characters over CpuTransformLimit) changes, and when a draw
-        /// would reach past 65,536 vertices with 16-bit indices.
+        /// would reach past 65,535 vertices with 16-bit indices.
         /// </summary>
         public int DrawCalls { get; private set; }
         /// <summary>Vertices uploaded since the last Begin.</summary>
@@ -396,7 +396,7 @@ namespace Rigby2D.Fna
             if (wide > 0)
             {
                 if (device.GraphicsProfile == GraphicsProfile.Reach)
-                    throw new NotSupportedException("A skeleton batch uses more than 65,536 vertices, which needs 32-bit indices: use GraphicsProfile.HiDef.");
+                    throw new NotSupportedException("A skeleton batch uses more than 65,535 vertices, which needs 32-bit indices: use GraphicsProfile.HiDef.");
                 if (wideIndexBuffer == null || wideIndexBuffer.IndexCount < wide)
                 {
                     wideIndexBuffer?.Dispose();

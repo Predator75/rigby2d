@@ -330,7 +330,7 @@ recovery still require validation.
   vertices on the CPU (a translation is three additions per vertex), so characters at different
   places share one draw call. A larger character keeps its block copy and the GPU applies `world`:
   transforming a thousand vertices costs more than the draw call it would save.
-- **16-bit indices.** Each draw indexes at most 65,536 vertices from its base vertex, which every
+- **16-bit indices.** Each draw indexes at most 65,535 vertices from its base vertex, which every
   FNA profile supports; a longer run starts a new draw. A single batch larger than that uses 32-bit
   indices, which needs `GraphicsProfile.HiDef`.
 - **Two-color tint and alpha in the shader.** `RigbySkeleton.fx` maps the texture's white to the

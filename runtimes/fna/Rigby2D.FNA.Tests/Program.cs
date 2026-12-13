@@ -56,8 +56,9 @@ static class Program
         Run("blend states", BlendStates);
         Run("batches merge across characters, draw order kept", () => Merging(skeleton));
         Run("different pages never merge", () => Pages(data, atlas, skeleton));
-        Run("16-bit reach: commands split at 65,536 vertices", () => NarrowLimit(skeleton));
-        Run("32-bit indices for a batch over 65,536 vertices", WideBatch);
+        Run("16-bit reach: commands split at 65,535 vertices", () => NarrowLimit(skeleton));
+        Run("32-bit indices for a batch over 65,535 vertices", WideBatch);
+        Run("portable 16-bit boundary", () => IndexBoundaryTests.Run(skeleton, Check));
         Run("atlas samplers and alpha mode", Samplers);
         Run("readable errors", () => Errors(data, atlas, skeleton));
         Run("renderer lifecycle: failed End, Dispose", () => Lifecycle(skeleton));

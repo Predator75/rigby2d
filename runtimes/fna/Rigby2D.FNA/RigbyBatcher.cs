@@ -21,7 +21,7 @@ namespace Rigby2D.Fna
         public SamplerState Sampler;
         public BlendState Blend;
         public bool Pma;
-        /// <summary>True when the indices are 32-bit (a single batch spanning more than 65,536 vertices).</summary>
+        /// <summary>True when the indices are 32-bit (a single batch spanning more than 65,535 vertices).</summary>
         public bool Wide;
         /// <summary>First vertex of the range in the frame's vertex array; indices are relative to it.</summary>
         public int BaseVertex;
@@ -36,7 +36,8 @@ namespace Rigby2D.Fna
     internal sealed class RigbyBatcher
     {
         /// <summary>The most vertices a 16-bit index can reach from a command's base vertex.</summary>
-        internal const int MaxNarrowRange = 65536;
+        // Avoid 0xFFFF: FNA/D3D11 can treat it as a strip-cut index.
+        internal const int MaxNarrowRange = 65535;
 
         // Premultiplied output (see RigbySkeleton.fx), so color and alpha use the same factors.
         internal static readonly BlendState Normal = MakeBlend("Rigby2D.Normal", XnaBlend.One, XnaBlend.InverseSourceAlpha);
